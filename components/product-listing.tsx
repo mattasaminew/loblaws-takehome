@@ -6,7 +6,7 @@ import { CircleAlert } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import { LoadMoreSentinel } from "@/components/load-more-sentinel";
-import { MAX_GRID_COLUMNS, ProductGrid } from "@/components/product-grid";
+import { GRID_COLUMNS, ProductGrid } from "@/components/product-grid";
 import { ProductGridSkeleton } from "@/components/product-grid-skeleton";
 import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -98,7 +98,7 @@ function FilteredResults({ products, filters, fetchPage, onClearFilters }: Filte
   });
   const slots = resolveRichSlots(richSlots, {
     itemCount: items.length,
-    maxColumns: MAX_GRID_COLUMNS,
+    columns: GRID_COLUMNS,
     hasMore,
   });
 
