@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
+  images: {
+    remotePatterns: [new URL("https://fakestoreapi.com/img/**")],
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

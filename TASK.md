@@ -55,14 +55,20 @@ type ProductPage = { items: Product[]; nextOffset: number | null };
 - `lib/product-source.test.ts`: returns the page for an offset and limit; resolves after the delay (fake timers); walking pages until `nextOffset === null` yields every product exactly once.
 
 ### Acceptance criteria
-- [ ] `npm test` runs and passes; `npm run lint` is clean.
-- [ ] The page shows product titles from the API (first page only).
-- [ ] Only one request to Fake Store per cache lifetime. Reloading does not refetch.
-- [ ] No `any` anywhere; API JSON is typed as `unknown` until parsed.
-- [ ] No blocking-route warning in the dev overlay.
+- [x] `npm test` runs and passes; `npm run lint` is clean.
+- [x] The page shows product titles from the API (first page only).
+- [ ] Only one request to Fake Store per cache lifetime. Reloading does not refetch. *(Relies on `'use cache'` + `cacheLife('hours')`; not observed directly.)*
+- [x] No `any` anywhere; API JSON is typed as `unknown` until parsed.
+- [x] No blocking-route warning in the dev overlay.
 
 ### Review notes
--
+- **Dependencies:** added `vitest@^5.1.2`. Vitest 5 needs `@types/node` ^22 or >=24, so `@types/node` was bumped from `^20` to `^24` (approved).
+- **Parse rule:** `parseProducts` throws on a non-array payload and **drops** malformed items, so one bad record doesn't break the page. It also strips unknown fields.
+- **Types:** `lib/types.ts` adds a generic `Page<T>`, `ProductPageQuery` and `FetchProductPage` alongside the planned types, so the seam's contract is a named type.
+- **`PAGE_SIZE = 8`** lives in `lib/product-source.ts`.
+- **Failure simulation:** `failRate` uses `Math.random`, so the demo can force load errors (Task 4).
+- **Images:** `remotePatterns` uses the `new URL(...)` form supported by this Next version.
+- **Follow-up:** the body renders in a serif font because `app/layout.tsx` has no `font-sans` (the old boilerplate page set it). Fix in Task 2, which touches `layout.tsx` (outside Task 2's listed files).
 
 ---
 
