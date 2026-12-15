@@ -1,3 +1,25 @@
+Mock e-commerce Product Listing Page. Next.js (App Router), React, TypeScript, Tailwind, shadcn/ui, Vitest. Data from the Fake Store API.
+The plan and acceptance criteria are in `TASK.md`. Work one task at a time, and stop for review when a task is done. Work directly on the main branch, check with me to commit.
+## Commands
+- `npm run dev`: start the dev server
+- `npm test`: run Vitest once
+- `npm run lint`: lint
+## TDD
+- Use TDD for pure logic only: data shaping, pagination and layout calculations (e.g. `paginate`, `resolveRichSlots`).
+- Red, green, refactor: write the failing test first, run it and show it failing, write the minimum code to pass, then tidy up.
+- One behaviour per test. Test inputs and outputs, not implementation details.
+- Keep tests next to the code: `foo.ts` → `foo.test.ts`.
+- Don't write component or end-to-end tests unless asked. UI is checked in the browser.
+## shadcn/ui
+- Use the components already in `components/ui` before writing your own.
+- Build product UI by composing them (e.g. `ProductTile` uses `Card` and `Button`), not by editing the files in `components/ui`.
+- Don't add new shadcn components or any other dependency without asking first.
+## Conventions
+- TypeScript strict. No `any`; use `unknown` and narrow it.
+- Never build Tailwind class names from variables (e.g. `` `row-start-${n}` ``); Tailwind won't generate them. Use an inline `style` for dynamic values.
+- Components render; hooks and `lib` handle data. No fetching inside presentational components.
+- Keep changes inside the files the current task lists. Ask before touching others.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
