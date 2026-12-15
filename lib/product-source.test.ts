@@ -37,6 +37,25 @@ describe("createProductSource", () => {
     expect(seen).toEqual([1, 2, 3, 4, 5]);
   });
 
+  it("filters before paginating", async () => {
+    const mixed = [
+      ...products,
+      { ...makeProduct(6), category: "jewelery" },
+      { ...makeProduct(7), category: "jewelery" },
+      { ...makeProduct(8), category: "jewelery" },
+    ];
+    const fetchProductPage = createProductSource(mixed, { delayMs: 0 });
+    const filters = { category: "jewelery" };
+
+    const first = await fetchProductPage({ filters, offset: 0, limit: 2 });
+    expect(first.items.map((p) => p.id)).toEqual([6, 7]);
+    expect(first.nextOffset).toBe(2);
+
+    const last = await fetchProductPage({ filters, offset: 2, limit: 2 });
+    expect(last.items.map((p) => p.id)).toEqual([8]);
+    expect(last.nextOffset).toBeNull();
+  });
+
   describe("with a simulated delay", () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());

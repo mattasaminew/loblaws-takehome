@@ -1,3 +1,4 @@
+import { filterProducts } from "./filters";
 import { paginate } from "./paginate";
 import type { FetchProductPage, Product } from "./types";
 
@@ -24,11 +25,11 @@ export function createProductSource(
   products: readonly Product[],
   { delayMs, failRate = 0 }: ProductSourceOptions,
 ): FetchProductPage {
-  return async ({ offset, limit }) => {
+  return async ({ filters, offset, limit }) => {
     await wait(delayMs);
     if (Math.random() < failRate) {
       throw new Error("Failed to load products");
     }
-    return paginate(products, offset, limit);
+    return paginate(filterProducts(products, filters), offset, limit);
   };
 }

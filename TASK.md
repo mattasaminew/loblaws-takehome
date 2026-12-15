@@ -137,14 +137,20 @@ None (UI is checked in the browser). Optionally `lib/format.ts` (`formatPrice`) 
 - Extend `lib/product-source.test.ts`: filtered pages contain only matches, and `nextOffset` is based on the filtered length.
 
 ### Acceptance criteria
-- [ ] Selecting a category updates the grid and URL with no full reload.
-- [ ] Clear filters restores all products and removes the query param.
-- [ ] Loading `/?category=electronics` directly shows the filtered results (shareable URL).
-- [ ] `/?category=nope` shows the empty state; clearing recovers.
-- [ ] The back button isn't filled with one entry per filter change.
+- [x] Selecting a category updates the grid and URL with no full reload. *(A `window` marker survived the filter change.)*
+- [x] Clear filters restores all products and removes the query param.
+- [x] Loading `/?category=electronics` directly shows the filtered results (shareable URL). *(Checked with `?category=jewelery`.)*
+- [x] `/?category=nope` shows the empty state; clearing recovers.
+- [x] The back button isn't filled with one entry per filter change. *(`history.length` stayed the same.)*
 
 ### Review notes
--
+- **Change from plan:** the URL is written with `window.history.replaceState`, not `router.replace`. Next syncs native history calls into `useSearchParams`, so a filter change costs no server round trip or RSC request, which keeps filtering fully client-side.
+- **Where the logic lives:** `useProductFilters` is a small hook kept inside `product-listing.tsx` (no new file outside the task's list). It reads with `parseFilters`, writes with `filtersToQueryString`, and could move to `hooks/` later.
+- **Pagination reset:** the listing currently shows the first page of the filtered list, recomputed on each change, so it resets trivially. The `key`-based reset arrives with the stateful hook in Task 4.
+- **Tradeoff:** because `ProductListing` reads `useSearchParams`, the initial HTML contains the skeleton and products render on the client (Cache Components prerenders the rest of the route). Reading the `searchParams` page prop on the server would put products in the HTML but make the route dynamic. **Reviewed: accepted, but it must be called out in the README (Task 6).**
+- **Extras:** a "Showing X of Y products" line with `aria-live="polite"`, so filter results are announced. The empty state includes its own Clear filters action.
+- **Known quirk:** an unknown category shows its raw value in the select trigger ("nope"). Acceptable, since the empty state explains it.
+- **Tests:** `lib/filters.ts` has 9 tests, plus one new `product-source` test for filter-then-paginate. 29 tests in total.
 
 ---
 
