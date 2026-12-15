@@ -237,7 +237,18 @@ None (UI is checked in the browser). Optionally `lib/format.ts` (`formatPrice`) 
 - **Known limitations (for the README):**
   - Slots show on every filter, e.g. the electronics promo still appears on the electronics page. A per-slot condition such as `showWhen` would fix it.
   - DOM and tab order put slots after all products, while visual order puts them mid-grid.
-  - Gating uses the widest column count, so on mobile a slot may wait for more items than strictly needed (not an issue at page size 8).
+  - ~~Gating uses the widest column count, so on mobile a slot may wait for more items than strictly needed.~~ This turned out to be a bug; see the post-review fix below.
+- **Post-review bug fix (found in review):**
+  - **Symptom:** on mobile, with the electronics filter (6 items), the banner rendered at the end (after row 3) instead of after row 2.
+  - **Cause:** placement was decided once using only the widest column count (6 < 2 × 4), and that "end" decision applied at every breakpoint.
+  - **Fix:** `resolveRichSlots(slots, { itemCount, columns: { base, md, lg }, hasMore })` now runs the same algorithm per breakpoint. It returns `placement: { base, md, lg }`, where each value is a row number, `"end"` or `"hidden"`.
+  - **Rendering:** `ProductGrid` applies the placement with fixed classes (`[grid-row:var(--slot-row)] md:[grid-row:var(--slot-row-md)] lg:…`, plus matching `display` variables), with values passed through inline `style`. No class names are built from variables, and nothing is measured in JS.
+  - **Columns constant:** `GRID_COLUMNS = { base: 2, md: 3, lg: 4 }` replaces `MAX_GRID_COLUMNS`.
+  - **Tests:** rewritten for the per-breakpoint API. 10 rich-slot tests, starting with the reported case; 44 tests in total.
+  - **Verified:**
+    - Electronics: after row 2 at 375px and 800px, and after the last partial row at 1280px.
+    - Jewelery: no gaps at any width.
+    - All products: after row 2 at every width, including through infinite scroll at 2 columns.
 
 ---
 
@@ -269,9 +280,14 @@ None (UI is checked in the browser). Optionally `lib/format.ts` (`formatPrice`) 
 None.
 
 ### Acceptance criteria
-- [ ] A fresh clone runs by following the README alone.
-- [ ] Covers setup, AI tools and limitations (all three are submission requirements).
-- [ ] No credentials or personal data.
+- [x] A fresh clone runs by following the README alone. *(Cloned into a scratch folder: `npm ci`, `npm test` with 42 passing, `npm run lint` and `npm run build` all succeed.)*
+- [x] Covers setup, AI tools and limitations (all three are submission requirements).
+- [x] No credentials or personal data.
 
 ### Review notes
--
+- **Node requirement:** the README states Node 22.12+. Next needs >=20.9, but Vitest 5 needs `^22.12 || ^24 || >=26`.
+- **Production build:** first run this session. `/` is prerendered static with a 1h revalidate and 1d expiry, matching `cacheLife('hours')`.
+- **Install warning:** `npm ci` warns that some packages' install scripts weren't approved (npm 11's install-scripts gate). Install, tests and build still succeed, so it isn't mentioned in the README.
+- **Lint warning:** one, the unused `SectionHeader` import in `registry.tsx`, which goes away when the staged type is enabled.
+- **AI tools section:** lists Claude Code and Claude in Chrome. Add any other tools used outside this session before submitting.
+- **Skeleton tradeoff:** called out in the README, as requested in the Task 3 review.
