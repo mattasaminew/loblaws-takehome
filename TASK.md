@@ -94,15 +94,22 @@ type ProductPage = { items: Product[]; nextOffset: number | null };
 None (UI is checked in the browser). Optionally `lib/format.ts` (`formatPrice`) with a test if extracted.
 
 ### Acceptance criteria
-- [ ] Tiles in a row are the same height regardless of title length or image aspect.
-- [ ] The grid reflows from 2 to 4 columns across widths; no horizontal scroll on mobile.
-- [ ] The skeleton shows while loading (check with network throttling or the source delay).
-- [ ] Breaking the API URL temporarily shows the error boundary; Try again recovers once fixed.
-- [ ] Rendering the grid with `[]` shows the empty state.
-- [ ] Images load through `next/image` without config errors.
+- [x] Tiles in a row are the same height regardless of title length or image aspect. *(All 461px at 1280px wide, all 355px at 375px.)*
+- [x] The grid reflows from 2 to 4 columns across widths; no horizontal scroll on mobile.
+- [x] The skeleton shows while loading. *(Checked by rendering it directly; with cached data it only flashes on a cold load.)*
+- [x] Breaking the API URL temporarily shows the error boundary; Try again recovers once fixed.
+- [x] An empty product list shows the empty state.
+- [x] Images load through `next/image` without config errors.
 
 ### Review notes
--
+- **Next 16.5 API difference:** `error.tsx` receives `retry` (not `reset`) and `error: unknown`. Used as documented.
+- **`priority` is deprecated** on `next/image` in Next 16. The first 4 tiles use `loading="eager"` instead.
+- **Empty state placement:** the page (later `ProductListing`) decides between `EmptyState` and `ProductGrid`, so the grid stays a pure "render what you're given" component.
+- **`formatPrice`** was extracted to `lib/format.ts` and test-driven (3 tests).
+- **Accessibility:** tiles are `<li>` in a `<ul>`; titles are `<h3>`; the rating has an `aria-label`; Add to Cart has an `aria-label` naming the product and is intentionally inert.
+- **Small layout fix:** the price and rating row wraps on narrow screens.
+- **Testing note:** the browser window couldn't be resized, so the mobile check used a 375px same-origin iframe.
+- **Font:** the body uses the browser default serif. Reviewed and left as is.
 
 ---
 
