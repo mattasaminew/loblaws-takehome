@@ -6,13 +6,15 @@ import { CircleAlert } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import { LoadMoreSentinel } from "@/components/load-more-sentinel";
-import { ProductGrid } from "@/components/product-grid";
+import { MAX_GRID_COLUMNS, ProductGrid } from "@/components/product-grid";
 import { ProductGridSkeleton } from "@/components/product-grid-skeleton";
 import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useInfiniteProducts } from "@/hooks/use-infinite-products";
 import { filterProducts, filtersToQueryString, getCategories, parseFilters } from "@/lib/filters";
 import { paginate } from "@/lib/paginate";
+import { richSlots } from "@/lib/rich-content.config";
+import { resolveRichSlots } from "@/lib/rich-slots";
 import { createProductSource, PAGE_SIZE } from "@/lib/product-source";
 import type { FetchProductPage, Product, ProductFilters } from "@/lib/types";
 
@@ -94,6 +96,11 @@ function FilteredResults({ products, filters, fetchPage, onClearFilters }: Filte
     initialPage,
     pageSize: PAGE_SIZE,
   });
+  const slots = resolveRichSlots(richSlots, {
+    itemCount: items.length,
+    maxColumns: MAX_GRID_COLUMNS,
+    hasMore,
+  });
 
   if (items.length === 0) {
     return (
@@ -113,7 +120,7 @@ function FilteredResults({ products, filters, fetchPage, onClearFilters }: Filte
         Showing {items.length} of {matching.length} products
       </p>
 
-      <ProductGrid products={items} />
+      <ProductGrid products={items} slots={slots} />
 
       {status === "loading" && <ProductGridSkeleton count={4} />}
 

@@ -221,13 +221,23 @@ None (UI is checked in the browser). Optionally `lib/format.ts` (`formatPrice`) 
 - `lib/rich-slots.test.ts`: slot renders when enough items are loaded; is hidden while too few are loaded and more are coming; renders at the end when the list is complete and short; `gridRow === afterRow + 1` in the normal case; invalid `afterRow` is dropped; multiple slots are sorted by row.
 
 ### Acceptance criteria
-- [ ] The banner appears after row 2 on desktop and after row 2 on mobile (with fewer items above it).
-- [ ] Changing `afterRow` in the config moves the banner with **no changes** to `ProductGrid`.
-- [ ] It works with a filter applied (short list → banner at the end, no empty-row gap) and during infinite scroll (it doesn't appear early and then jump).
-- [ ] Adding a new type only touches the union, the registry and the new component (shown by the stretch goal or explained in the README).
+- [x] The banner appears after row 2 on desktop and after row 2 on mobile (with fewer items above it). *(Desktop: after 8 items; 375px: after 4.)*
+- [x] Changing `afterRow` in the config moves the banner with **no changes** to `ProductGrid`. *(Set to 1: banner after row 1; reverted to 2.)*
+- [x] It works with a filter applied (short list → banner at the end, no empty-row gap) and during infinite scroll (it doesn't appear early and then jump). *(Jewelery with 4 items and electronics with 6: both slots after the last row. At 8 loaded items the `afterRow: 4` header stayed hidden, then appeared at grid row 6 once 16 had loaded.)*
+- [x] Adding a new type only touches the union, the registry and the new component. *(Shown by the `sectionHeader` stretch type.)*
 
 ### Review notes
--
+- **Final layout (all 20 loaded, desktop, with `sectionHeader` enabled):** 2 product rows, promo banner, 2 product rows, section header, last product row.
+- **Addition beyond plan, slot stacking:** `resolveRichSlots` offsets each slot's `gridRow` by the slots already placed above it. Without this, two slots with the same `afterRow` would overlap in one grid cell, and a later slot would land one product row too early. Covered by 2 extra tests (8 rich-slot tests in total).
+- **Typing:** slot types come from a `RichSlotPropsMap`, so `RichSlot` is a mapped discriminated union. The registry is typed `{ [K in RichSlotType]: ComponentType<RichSlotPropsMap[K]> }`, and `RichSlotRenderer<K>` looks up the component with **no casts**. A missing or mistyped registration is a compile error.
+- **To add a type:** add its props to `RichSlotPropsMap`, write the component, register it in `components/rich/registry.tsx`, and use it in `lib/rich-content.config.ts`. `ProductGrid` and `resolveRichSlots` don't change.
+- **Grid mechanics:** slots render after the products in the DOM as `<li style={{ gridColumn: '1 / -1', gridRow }}>`. `gridRow: null` means auto-placement after the last product. `MAX_GRID_COLUMNS = 4` lives next to `productGridClassName` in `product-grid.tsx` and must be kept in sync with it.
+- **Stretch goal done, staged for the demo:** `sectionHeader` was built and verified at `afterRow: 4`. It's now **commented out** in `RichSlotPropsMap`, the registry and the config, so it can be enabled live to show how a type is added. `components/rich/section-header.tsx` stays in place. Its unused import in `registry.tsx` gives one lint warning until it's enabled. Its subtitle avoids "keep scrolling" copy, because on short filtered lists it falls to the end.
+- **CTA:** the promo's "Shop electronics" is a `next/link` to `/?category=electronics`. It filters client-side with no reload.
+- **Known limitations (for the README):**
+  - Slots show on every filter, e.g. the electronics promo still appears on the electronics page. A per-slot condition such as `showWhen` would fix it.
+  - DOM and tab order put slots after all products, while visual order puts them mid-grid.
+  - Gating uses the widest column count, so on mobile a slot may wait for more items than strictly needed (not an issue at page size 8).
 
 ---
 
