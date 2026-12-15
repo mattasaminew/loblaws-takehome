@@ -177,16 +177,23 @@ None (UI is checked in the browser). Optionally `lib/format.ts` (`formatPrice`) 
 - `lib/merge-unique.test.ts`: appends new; skips duplicates already in `prev`; skips duplicates within `next`; keeps order.
 
 ### Acceptance criteria
-- [ ] Scrolling to the bottom loads the next page after the simulated delay; it stops at 20 with "end of results".
-- [ ] No duplicate ids in the DOM, even with fast scrolling or a double-clicked Load more.
-- [ ] Changing the filter mid-load never shows products from the old filter.
-- [ ] On a tall screen, pages keep loading until the viewport is filled or the list ends.
-- [ ] A forced load failure shows the inline error; Retry continues from the same offset.
-- [ ] Load more works by keyboard.
-- [ ] Note for the demo: filtered categories (4–6 items) fit in one page, so infinite scroll is best shown on "All".
+- [x] Scrolling to the bottom loads the next page after the simulated delay; it stops at 20 with "end of results". *(8 → 16 → 20; further scrolls do nothing.)*
+- [x] No duplicate ids in the DOM, even with fast scrolling or a double-clicked Load more. *(A double click loaded one page: 16 tiles, 16 unique.)*
+- [x] Changing the filter mid-load never shows products from the old filter. *(Switched to jewelery while page 2 was loading: only 4 jewelery tiles.)*
+- [x] On a tall screen, pages keep loading until the viewport is filled or the list ends. *(Cards shrunk with injected CSS: 8 → 16 → 20 with no scrolling.)*
+- [x] A forced load failure shows the inline error; Retry continues from the same offset.
+- [x] Load more works by keyboard (focus + Enter).
+- [x] Note for the demo: filtered categories (4–6 items) fit in one page, so infinite scroll is best shown on "All".
 
 ### Review notes
--
+- **Design choice:** page 1 is seeded synchronously from the server data (`initialPage`). Only later pages go through the async `fetchProductPage` seam with its 600ms simulated delay. Without this, every filter change would flash a skeleton. A real API would work the same way: the server renders page 1 and the client fetches the rest.
+- **Race guard:** two layers. (1) `FilteredResults` is keyed on the filter query string, so a filter change remounts it and resets all pagination state. (2) The hook's `active` ref drops responses that land after unmount. An `inFlight` ref blocks concurrent `loadMore` calls (the double-click case).
+- **Re-check gotcha:** `LoadMoreSentinel` recreates its observer whenever `enabled` flips back to true. A new IntersectionObserver reports the current state immediately, so a still-visible sentinel triggers the next page without a scroll. `rootMargin: 200px` starts loading slightly before the bottom.
+- **Errors:** on failure the sentinel unmounts, so it can't loop on retries, and an inline destructive `Alert` with **Retry** replaces it. Retry reuses the unchanged `nextOffset`.
+- **Demo knob:** `SIMULATED_FAIL_RATE` (currently 0) and `SIMULATED_DELAY_MS` are constants at the top of `components/product-listing.tsx`. Set the fail rate to e.g. 0.3 to demo Retry.
+- **Total count:** "Showing X of Y" takes Y from the local filtered list. A real paginated API would need to return a total.
+- **Testing notes:** a same-origin iframe isn't a valid way to test the tall-viewport case, because the iframe's IntersectionObserver is clipped by the top-level viewport. Injected CSS was used instead. The error path was tested deterministically by stubbing `Math.random` in the page (with the fail rate temporarily set to 0.5, then reverted).
+- **Files:** as planned. `useProductFilters` remains inside `product-listing.tsx`.
 
 ---
 

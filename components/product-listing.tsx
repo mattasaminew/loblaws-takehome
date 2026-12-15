@@ -2,16 +2,26 @@
 
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
+import { CircleAlert } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
+import { LoadMoreSentinel } from "@/components/load-more-sentinel";
 import { ProductGrid } from "@/components/product-grid";
+import { ProductGridSkeleton } from "@/components/product-grid-skeleton";
+import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useInfiniteProducts } from "@/hooks/use-infinite-products";
 import { filterProducts, filtersToQueryString, getCategories, parseFilters } from "@/lib/filters";
 import { paginate } from "@/lib/paginate";
-import { PAGE_SIZE } from "@/lib/product-source";
-import type { Product, ProductFilters } from "@/lib/types";
+import { createProductSource, PAGE_SIZE } from "@/lib/product-source";
+import type { FetchProductPage, Product, ProductFilters } from "@/lib/types";
 
 const NO_FILTERS: ProductFilters = { category: null };
+
+/** Simulated latency for each page after the first. */
+const SIMULATED_DELAY_MS = 600;
+/** Set to e.g. 0.3 to demo the load-more error and Retry. */
+const SIMULATED_FAIL_RATE = 0;
 
 /**
  * Filters live in the URL. Writing with `history.replaceState` updates
@@ -36,9 +46,14 @@ type ProductListingProps = {
 export function ProductListing({ products }: ProductListingProps) {
   const { filters, setFilters } = useProductFilters();
   const categories = useMemo(() => getCategories(products), [products]);
-  const matching = useMemo(() => filterProducts(products, filters), [products, filters]);
-  // First page only; infinite scroll arrives in Task 4.
-  const visible = paginate(matching, 0, PAGE_SIZE).items;
+  const fetchPage = useMemo(
+    () =>
+      createProductSource(products, {
+        delayMs: SIMULATED_DELAY_MS,
+        failRate: SIMULATED_FAIL_RATE,
+      }),
+    [products],
+  );
 
   const clearFilters = () => setFilters(NO_FILTERS);
 
@@ -50,21 +65,78 @@ export function ProductListing({ products }: ProductListingProps) {
         onChange={setFilters}
         onClear={clearFilters}
       />
+      {/* Keyed on the filters: a change remounts the results, resetting pagination
+          and discarding any in-flight page from the previous filter. */}
+      <FilteredResults
+        key={filtersToQueryString(filters)}
+        products={products}
+        filters={filters}
+        fetchPage={fetchPage}
+        onClearFilters={clearFilters}
+      />
+    </div>
+  );
+}
 
+type FilteredResultsProps = {
+  products: Product[];
+  filters: ProductFilters;
+  fetchPage: FetchProductPage;
+  onClearFilters: () => void;
+};
+
+function FilteredResults({ products, filters, fetchPage, onClearFilters }: FilteredResultsProps) {
+  const matching = useMemo(() => filterProducts(products, filters), [products, filters]);
+  const initialPage = useMemo(() => paginate(matching, 0, PAGE_SIZE), [matching]);
+  const { items, status, hasMore, loadMore, retry } = useInfiniteProducts({
+    fetchPage,
+    filters,
+    initialPage,
+    pageSize: PAGE_SIZE,
+  });
+
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        action={
+          <Button type="button" variant="outline" onClick={onClearFilters}>
+            Clear filters
+          </Button>
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground" aria-live="polite">
-        Showing {visible.length} of {matching.length} products
+        Showing {items.length} of {matching.length} products
       </p>
 
-      {visible.length === 0 ? (
-        <EmptyState
-          action={
-            <Button type="button" variant="outline" onClick={clearFilters}>
-              Clear filters
+      <ProductGrid products={items} />
+
+      {status === "loading" && <ProductGridSkeleton count={4} />}
+
+      {status === "error" && (
+        <Alert variant="destructive">
+          <CircleAlert aria-hidden />
+          <AlertTitle>Couldn&apos;t load more products.</AlertTitle>
+          <AlertAction>
+            <Button type="button" variant="outline" size="sm" onClick={retry}>
+              Retry
             </Button>
-          }
-        />
-      ) : (
-        <ProductGrid products={visible} />
+          </AlertAction>
+        </Alert>
+      )}
+
+      {hasMore && status !== "error" && (
+        <LoadMoreSentinel onLoadMore={loadMore} enabled={status === "idle"} />
+      )}
+
+      {!hasMore && (
+        <p className="text-center text-sm text-muted-foreground">
+          You&apos;ve reached the end of the results.
+        </p>
       )}
     </div>
   );
